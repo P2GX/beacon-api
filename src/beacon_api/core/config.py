@@ -117,6 +117,44 @@ class Settings(BaseSettings):
         description="Allowed headers for CORS",
     )
 
+    # Authentication Configuration
+    auth_enabled: bool = Field(
+        default=False,
+        description="Enable JWT authentication enforcement",
+    )
+    auth_jwks_uri: str | None = Field(
+        default=None,
+        description="JWKS endpoint URI for JWT public key fetching",
+    )
+    auth_jwt_issuer: str | None = Field(
+        default=None,
+        description="Expected JWT issuer claim (iss)",
+    )
+    auth_jwt_audience: str | None = Field(
+        default=None,
+        description="Expected JWT audience claim (aud)",
+    )
+    auth_access_resolver: str = Field(
+        default="claim",
+        description=(
+            "Strategy for resolving JWT claims to an access level. "
+            "Built-in: 'claim', 'token'"
+        ),
+    )
+    auth_access_claim_path: str | None = Field(
+        default=None,
+        description=(
+            "Dot-delimited claim path for the 'claim' resolver "
+            "(e.g. 'permissions', 'realm_access.roles')"
+        ),
+    )
+    auth_controlled_access_value: str | None = Field(
+        default=None,
+        description=(
+            "Claim value that grants CONTROLLED access when using the 'claim' resolver"
+        ),
+    )
+
 
 @lru_cache
 def get_settings() -> Settings:

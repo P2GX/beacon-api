@@ -73,12 +73,16 @@ class FilteringTerm(BaseModel):
 class BeaconRequestParameters(BaseModel):
     """Common request parameters for Beacon queries."""
 
+    model_config = {"populate_by_name": True}
+
     requested_granularity: RequestedGranularity = Field(
         default=RequestedGranularity.BOOLEAN,
+        alias="requestedGranularity",
         description="Requested granularity of the response",
     )
     include_resultset_responses: str | None = Field(
         default="HIT",
+        alias="includeResultsetResponses",
         description="Defines the level of detail in the response",
         examples=["HIT", "ALL", "MISS", "NONE"],
     )
@@ -92,23 +96,29 @@ class BeaconRequestParameters(BaseModel):
 class BeaconQuery(BaseModel):
     """Beacon query parameters for genomic variations."""
 
+    model_config = {"populate_by_name": True}
+
     assembly_id: str | None = Field(
         default=None,
+        alias="assemblyId",
         description="Assembly identifier (GRC notation)",
         examples=["GRCh38", "GRCh37"],
     )
     reference_name: str | None = Field(
         default=None,
+        alias="referenceName",
         description="Reference sequence name",
         examples=["1", "22", "X", "Y", "MT", "chr1"],
     )
     reference_bases: str | None = Field(
         default=None,
+        alias="referenceBases",
         description="Reference bases",
         examples=["A", "T", "C", "G"],
     )
     alternate_bases: str | None = Field(
         default=None,
+        alias="alternateBases",
         description="Alternate bases",
         examples=["A", "T", "C", "G"],
     )
@@ -124,16 +134,19 @@ class BeaconQuery(BaseModel):
     )
     variant_type: str | None = Field(
         default=None,
+        alias="variantType",
         description="Type of variant",
         examples=["SNP", "DEL", "INS", "DUP", "INV", "CNV"],
     )
     variant_min_length: int | None = Field(
         default=None,
+        alias="variantMinLength",
         description="Minimum length of the variant",
         ge=0,
     )
     variant_max_length: int | None = Field(
         default=None,
+        alias="variantMaxLength",
         description="Maximum length of the variant",
         ge=0,
     )

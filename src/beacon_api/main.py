@@ -1,5 +1,6 @@
 """Main FastAPI application for Beacon v2 API."""
 
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -24,6 +25,8 @@ from beacon_api.api import (
 )
 from beacon_api.core.config import get_settings
 
+logger = logging.getLogger("uvicorn.error")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
@@ -38,11 +41,23 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     Yields:
         None
     """
-    # Startup: Initialize resources here
-    # Example: await database.connect()
+    settings = get_settings()
+    if settings.auth_enabled:
+        logger.info(
+            "Authentication enabled — resolver=%s, jwks_uri=%s, issuer=%s",
+            settings.auth_access_resolver,
+            settings.auth_jwks_uri,
+            settings.auth_jwt_issuer,
+        )
+        if settings.auth_access_resolver == "claim":
+            logger.info(
+                "Claim resolver — claim_path=%s, controlled_value=%s",
+                settings.auth_access_claim_path,
+                settings.auth_controlled_access_value,
+            )
+    else:
+        logger.info("Authentication disabled — all requests get CONTROLLED access")
     yield
-    # Shutdown: Cleanup resources here
-    # Example: await database.disconnect()
 
 
 def create_app() -> FastAPI:

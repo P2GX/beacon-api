@@ -161,7 +161,7 @@ FilterParam = Annotated[
 GranularityParam = Annotated[
     RequestedGranularity,
     Query(
-        default=RequestedGranularity.BOOLEAN,
+        alias="requestedGranularity",
         description="Requested granularity of the response (default: boolean)",
     ),
 ]

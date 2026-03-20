@@ -180,6 +180,65 @@ Key configuration categories:
 - **Server Configuration**: Host, port, logging
 - **CORS Configuration**: Allowed origins, methods, headers
 
+## Authentication & Access Control
+
+The Beacon API implements the GA4GH three-tier access model. Authentication is **disabled by default** — enable it by setting `AUTH_ENABLED=true`.
+
+### Access Levels and Granularity
+
+When authentication is **disabled**, all requests receive full (CONTROLLED) access — every granularity is available to everyone.
+
+When authentication is **enabled**, the access level determines which response granularities a caller can use:
+
+| Caller | Access Level | boolean | count | record |
+|--------|-------------|---------|-------|--------|
+| No token | PUBLIC | ✅ | ❌ 401 | ❌ 401 |
+| Valid JWT, no matching claim | REGISTERED | ✅ | ✅ | ❌ 403 |
+| Valid JWT, matching claim | CONTROLLED | ✅ | ✅ | ✅ |
+
+### Access Resolvers
+
+The mapping from JWT claims to access level is **pluggable**. Set `AUTH_ACCESS_RESOLVER` to choose a strategy:
+
+| Resolver | Behavior | Use Case |
+|----------|----------|----------|
+| `claim` (default) | Traverses a configurable dot-path claim and checks for a target value | Auth0 RBAC (`permissions`), Keycloak (`realm_access.roles`), custom claims |
+| `token` | Any valid token → REGISTERED, no claim inspection | Simple "authenticated vs anonymous" deployments |
+
+For external policy engines (e.g. OpenFGA), implement the `AccessResolver` protocol and register it or override the FastAPI dependency.
+
+### Configuration
+
+```env
+AUTH_ENABLED=true
+AUTH_JWKS_URI=https://your-tenant.auth0.com/.well-known/jwks.json
+AUTH_JWT_ISSUER=https://your-tenant.auth0.com/
+AUTH_JWT_AUDIENCE=https://your-beacon-api
+
+# Claim resolver settings
+AUTH_ACCESS_RESOLVER=claim
+AUTH_ACCESS_CLAIM_PATH=permissions
+AUTH_CONTROLLED_ACCESS_VALUE=beacon:controlled
+```
+
+### Example: Auth0
+
+1. Create an API in Auth0, enable RBAC, and toggle "Add Permissions in the Access Token"
+2. Define a permission on the API (e.g. `beacon:controlled`)
+3. Create a role with that permission and assign it to users who need record-level access
+4. Configure the Beacon with the settings above
+
+Auth0 will include a `permissions` array in the access token:
+
+```json
+{
+  "sub": "auth0|abc123",
+  "permissions": ["beacon:controlled"]
+}
+```
+
+Users with the permission get CONTROLLED access (all granularities). Users without it get REGISTERED (boolean + count only). Unauthenticated callers get PUBLIC (boolean only).
+
 ## Docker Deployment
 
 ### Build the Docker image:
