@@ -239,13 +239,16 @@ async def get_access_level(
         HTTPException: 401 for malformed or invalid tokens.
     """
     if not settings.auth_enabled:
+        logger.debug("Auth disabled, granting CONTROLLED")
         return AccessLevel.CONTROLLED
 
     header = request.headers.get("Authorization", "")
     if not header:
+        logger.debug("No Authorization header, granting PUBLIC")
         return AccessLevel.PUBLIC
 
     if not header.startswith("Bearer "):
+        logger.info("Malformed Authorization header: %s", header[:20])
         raise HTTPException(
             status_code=401,
             detail="Invalid Authorization header format — expected 'Bearer <token>'",
@@ -254,13 +257,15 @@ async def get_access_level(
     token = header.removeprefix("Bearer ")
     try:
         claims = verify_jwt(token, settings)
+        logger.info("Decoded JWT claims: %s", claims)
         resolver = get_access_resolver(settings.auth_access_resolver)
         level = resolver.resolve(claims, settings)
-        logger.debug(
-            "Resolved access level %s for request to %s", level.name, request.url.path
+        logger.info(
+            "Resolved access level %s for %s", level.name, request.url.path
         )
         return level
     except PyJWTError as exc:
+        logger.info("JWT verification failed: %s", exc)
         raise HTTPException(status_code=401, detail=f"Invalid token: {exc}") from exc
 
 

@@ -25,7 +25,26 @@ from beacon_api.api import (
 )
 from beacon_api.core.config import get_settings
 
-logger = logging.getLogger("uvicorn.error")
+
+def _configure_app_logging(log_level: str) -> None:
+    """Configure the beacon_api logger with a stream handler.
+
+    Args:
+        log_level: Log level string (e.g. "info", "debug").
+    """
+    app_logger = logging.getLogger("beacon_api")
+    if not app_logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(
+            logging.Formatter("%(levelname)s:     %(name)s - %(message)s")
+        )
+        app_logger.addHandler(handler)
+    app_logger.setLevel(log_level.upper())
+
+
+# Configure logging immediately at import time so it's available everywhere
+_configure_app_logging(get_settings().log_level)
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
